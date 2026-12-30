@@ -145,3 +145,8 @@ Không sử dụng dữ liệu nội bộ khi chưa có hạ tầng được ph�
 - Đã triển khai migration 77 đầu mối và hàm xử lý ndh-api; bảng dữ liệu mới chưa có nhiệm vụ thật. RLS bật ở 4 bảng, anon/authenticated không có quyền truy cập trực tiếp; chỉ service_role phía máy chủ có quyền cần thiết. Cần cấp hồ sơ quyền cho tài khoản Auth trước khi đăng nhập.
 - Quản trị viên tạo user trong Supabase Authentication > Users, chọn mật khẩu riêng bảo mật; sau đó cấp hồ sơ quyền theo hướng dẫn v1.1. Không lưu email/mật khẩu hoặc khóa bí mật trong GitHub. Tắt đăng ký công khai trong Authentication > Sign In / Providers > User Signups nếu có; không dùng chung tài khoản.
 - Chỉ sử dụng chức năng AI nhập JSON thủ công; API trả phí chưa kích hoạt. Chỉ đưa dữ liệu được phép xử lý vào hệ thống. Phải kiểm thử đăng nhập, phân quyền thực tế, sao lưu và nghiệm thu an toàn dữ liệu trước khi vận hành chính thức.
+
+## Đường dẫn ngắn
+- [Địa chỉ chính](https://namdonghaqt.github.io/theo_doi_nhiem_vu/) tự mở phân hệ Nhập văn bản · AI.
+- [Đăng nhập](https://namdonghaqt.github.io/theo_doi_nhiem_vu/#settings) chuyển đến Cài đặt.
+- Các đường dẫn cũ có /web/ tiếp tục hoạt động. Trang chuyển hướng không truyền mật khẩu, dữ liệu công vụ hay truy vấn URL.
