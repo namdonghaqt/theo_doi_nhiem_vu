@@ -138,3 +138,10 @@ Tại phân hệ **Nhập văn bản · AI**, chọn 1 trong 3 nhóm văn bản.
 5. Chức năng tự động qua OpenAI API vẫn giữ dưới mục tùy chọn và không cần kích hoạt, không gửi yêu cầu API trong phương án thủ công.
 
 Không sử dụng dữ liệu nội bộ khi chưa có hạ tầng được phép. Cơ sở dữ liệu trực tuyến/đăng nhập dùng chung vẫn cần triển khai dự án Supabase; trang GitHub Pages có thể thử nghiệm cục bộ với dữ liệu giả lập.
+
+## Phiên bản 1.3 – kết nối thử nghiệm trực tuyến
+- Project Supabase: namdonghaqt (gói Free, khu vực Singapore). Endpoint công khai của hàm: `https://vollftqpmkuvbhugqibp.supabase.co/functions/v1/ndh-api`. Đây không phải khóa bí mật.
+- GitHub Pages tự điền và khóa địa chỉ máy chủ chính thức, không cần nhập thủ công. Bản chạy riêng vẫn cho cấu hình máy chủ khác.
+- Đã triển khai migration 77 đầu mối và hàm xử lý ndh-api; bảng dữ liệu mới chưa có nhiệm vụ thật. RLS bật ở 4 bảng, anon/authenticated không có quyền truy cập trực tiếp; chỉ service_role phía máy chủ có quyền cần thiết. Cần cấp hồ sơ quyền cho tài khoản Auth trước khi đăng nhập.
+- Quản trị viên tạo user trong Supabase Authentication > Users, chọn mật khẩu riêng bảo mật; sau đó cấp hồ sơ quyền theo hướng dẫn v1.1. Không lưu email/mật khẩu hoặc khóa bí mật trong GitHub. Tắt đăng ký công khai trong Authentication > Sign In / Providers > User Signups nếu có; không dùng chung tài khoản.
+- Chỉ sử dụng chức năng AI nhập JSON thủ công; API trả phí chưa kích hoạt. Chỉ đưa dữ liệu được phép xử lý vào hệ thống. Phải kiểm thử đăng nhập, phân quyền thực tế, sao lưu và nghiệm thu an toàn dữ liệu trước khi vận hành chính thức.

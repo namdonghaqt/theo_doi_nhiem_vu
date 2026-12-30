@@ -3,10 +3,15 @@ import { EDITORS, must, visible, applyWrite } from "./policy.mjs";
 import { extract } from "./ai.mjs";
 
 const url = Deno.env.get("SUPABASE_URL")!;
-const service = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
-const anon = Deno.env.get("SUPABASE_ANON_KEY")!;
+function primaryKey(newEnv: string, legacyEnv: string): string {
+  const raw=Deno.env.get(newEnv);
+  if(raw){try{const key=JSON.parse(raw).default;if(typeof key==="string"&&key)return key;}catch{/* legacy fallback */}}
+  const key=Deno.env.get(legacyEnv);if(!key)throw Error("Missing Supabase server credentials.");return key;
+}
+const service = primaryKey("SUPABASE_SECRET_KEYS","SUPABASE_SERVICE_ROLE_KEY");
+const anon = primaryKey("SUPABASE_PUBLISHABLE_KEYS","SUPABASE_ANON_KEY");
 const allowed = new Set((Deno.env.get("NDH_ALLOWED_ORIGINS") || "https://namdonghaqt.github.io").split(",").map(s=>s.trim()));
-const dbHeaders = {apikey:service,Authorization:"Bearer "+service,"Content-Type":"application/json"};
+const dbHeaders = {apikey:service,...(service.startsWith("sb_secret_")?{}:{Authorization:"Bearer "+service}),"Content-Type":"application/json"};
 const authHeaders = {apikey:anon,"Content-Type":"application/json"};
 const headers = (origin: string | null) => ({
   "Content-Type":"application/json; charset=utf-8","Cache-Control":"no-store","X-Content-Type-Options":"nosniff",
