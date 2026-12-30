@@ -2,6 +2,21 @@ const test=require('node:test'),assert=require('node:assert/strict'),fs=require(
 test('render all feature sections, calculate with seeded data and generate Word byte stream',async()=>{const nodes=new Map(),storage=new Map();const node=sel=>{if(!nodes.has(sel))nodes.set(sel,{innerHTML:'',textContent:'',classList:{add(){},remove(){},toggle(){}},addEventListener(){},disabled:false});return nodes.get(sel)};const ctx={console,Intl,Date,crypto:globalThis.crypto,URL,URLSearchParams,TextEncoder,TextDecoder,Blob,Uint8Array,DataView,Map,Set,location:{hash:'#overview',origin:'http://localhost'},localStorage:{getItem:k=>storage.get(k)||null,setItem:(k,v)=>storage.set(k,v)},document:{querySelector:node,querySelectorAll:()=>[],addEventListener(){}},window:{addEventListener(){},scrollTo(){}},setTimeout,clearTimeout};
 vm.createContext(ctx);for(const name of ['directory.js','core.js','app.js'])vm.runInContext(fs.readFileSync(path.resolve(__dirname,'../web',name),'utf8'),ctx,{filename:name});
 for(const p of ['overview','tasks','units','documents','assignment','reports','logs','settings']){vm.runInContext("page='"+p+"';render()",ctx);assert(node('#main').innerHTML.includes('<h1>'),p)}
-assert(node('#main').innerHTML.includes('77'));vm.runInContext("state.tasks.push({id:'1',code:'NV-BT-2026-001',source:'Bí thư Đảng ủy',owner:'DV2-03',co:[],content:'Nhiệm vụ thử',status:'done',progress:100,completed:'2026-12-30',due:'2026-12-30',result:'Kết quả thử'});page='tasks';render()",ctx);assert(node('#main').innerHTML.includes('Nhiệm vụ thử'));
+assert(node('#main').innerHTML.includes('77'));
+vm.runInContext("page='documents';render()",ctx);
+assert(node('#main').innerHTML.includes('Phương án không dùng API'));
+const prompt=vm.runInContext("buildManualAIPrompt()",ctx);
+assert(prompt.includes('Danh mục đầu mối'));assert(prompt.includes('Phó Bí thư Thường trực'));
+const row={taskCode:'',content:'Nhiệm vụ mẫu',source:'Ban Thường vụ Đảng ủy',doc:'',docDate:'',domain:'',owner:'',co:[],due:'',deadlineText:'',deliverable:'',status:'new',progress:0,completed:'',result:'',evidence:'',quote:'',warning:'Chưa xác định hạn'};
+ctx.sample=JSON.stringify({mode:'assign',items:[row]});
+assert.equal(vm.runInContext("parseManualAI(sample,'assign')[0].content",ctx),'Nhiệm vụ mẫu');
+assert.equal(vm.runInContext("state.tasks.length",ctx),0);
+assert.throws(()=>vm.runInContext("parseManualAI(sample,'result')",ctx),/Chế độ không khớp/);
+assert.throws(()=>vm.runInContext("parseManualAI('not json','assign')",ctx),/JSON không hợp lệ/);
+ctx.bad=JSON.stringify({mode:'assign',items:[{...row,progress:101}]});
+assert.throws(()=>vm.runInContext("parseManualAI(bad,'assign')",ctx),/tiến độ/);
+ctx.bad=JSON.stringify({mode:'assign',items:[{...row,due:'2027-02-30'}]});
+assert.throws(()=>vm.runInContext("parseManualAI(bad,'assign')",ctx),/ngày/);
+vm.runInContext("state.tasks.push({id:'1',code:'NV-BT-2026-001',source:'Bí thư Đảng ủy',owner:'DV2-03',co:[],content:'Nhiệm vụ thử',status:'done',progress:100,completed:'2026-12-30',due:'2026-12-30',result:'Kết quả thử'});page='tasks';render()",ctx);assert(node('#main').innerHTML.includes('Nhiệm vụ thử'));
 vm.runInContext("download=(filename,blob,type)=>{globalThis.generated={filename,blob,type}};wordExport('all');",ctx);const bytes=Buffer.from(await ctx.generated.blob.arrayBuffer());assert.equal(bytes.readUInt32LE(0),0x04034b50);assert(bytes.includes(Buffer.from('word/document.xml')));assert(bytes.includes(Buffer.from('Kết quả thử')));fs.writeFileSync('/tmp/ndh-docx-check.docx',bytes);
 });

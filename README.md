@@ -127,3 +127,14 @@ from auth.users where email = 'EMAIL_DAU_MOI';
 - Mô hình dữ liệu JSON một bản ghi sử dụng khóa phiên bản để phù hợp thử nghiệm quy mô nhỏ; nếu khối lượng nhiệm vụ và số lượt cập nhật đồng thời tăng, cần chuyển sang bảng nhiệm vụ quan hệ và hệ thống sao lưu, SLA thích hợp.
 - Không đưa tài liệu mật, văn bản nội bộ hạn chế hoặc thông tin cá nhân không cần thiết lên GitHub, dịch vụ cloud hoặc OpenAI khi chưa được phép. AI chỉ tạo bản đề xuất, chuyên viên xác minh và lưu thủ công.
 - `npm test` kiểm tra lõi, giao diện, backend Node và chính sách quyền hosted. Các kiểm thử này không thay thế nghiệm thu dịch vụ Supabase/OpenAI thực tế.
+
+## Phiên bản 1.2 – xử lý AI không cần trả phí API
+
+Tại phân hệ **Nhập văn bản · AI**, chọn 1 trong 3 nhóm văn bản. Mặc định sử dụng phương án không dùng API:
+1. Chọn phạm vi đối chiếu (nếu là phân công hoặc báo cáo kết quả). Xác nhận chỉ các dữ liệu được phép xử lý bên ngoài cơ quan.
+2. Nhấn **Tạo câu lệnh ChatGPT**, sao chép nội dung và mở ChatGPT bằng tài khoản Cơ quan đã có. Đính kèm văn bản phù hợp; không tải lên tài liệu mật hoặc nội bộ hạn chế.
+3. Sao chép kết quả JSON từ ChatGPT, dán vào ô nhập JSON; bấm **Kiểm tra và nạp đề xuất**. Hệ thống kiểm tra cấu trúc, chế độ, kiểu dữ liệu, tiến độ, ngày và số dòng (tối đa 100). Chưa tự ghi nhiệm vụ.
+4. Kiểm tra trích dẫn, căn cứ, đơn vị, thời hạn, tiến độ và kết quả; chỉnh thủ công, chọn các dòng cần ghi và bấm ghi. Mã nhiệm vụ không khớp phải được xác minh và chọn thủ công.
+5. Chức năng tự động qua OpenAI API vẫn giữ dưới mục tùy chọn và không cần kích hoạt, không gửi yêu cầu API trong phương án thủ công.
+
+Không sử dụng dữ liệu nội bộ khi chưa có hạ tầng được phép. Cơ sở dữ liệu trực tuyến/đăng nhập dùng chung vẫn cần triển khai dự án Supabase; trang GitHub Pages có thể thử nghiệm cục bộ với dữ liệu giả lập.
