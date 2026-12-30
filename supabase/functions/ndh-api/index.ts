@@ -1,6 +1,7 @@
-// Deployment uses verify_jwt=false; this handler authenticates every route except login.
+// Deployment uses verify_jwt=false; only login and public branding GET are unauthenticated.
 import { EDITORS, must, visible, applyWrite } from "./policy.mjs";
 import { extract } from "./ai.mjs";
+import {checkBranding,publicBrand,requireBrandAdmin} from "./branding.mjs";
 
 const url = Deno.env.get("SUPABASE_URL")!;
 function primaryKey(newEnv: string, legacyEnv: string): string {
@@ -60,6 +61,11 @@ Deno.serve(async(req:Request)=>{
     if(req.method==="OPTIONS")return new Response(null,{status:204,headers:headers(origin)});
     const path=new URL(req.url).pathname.replace(/\/+$/,"");
     const route=path.split("/").slice(-2).join("/");
+    if(route==="api/branding"&&req.method==="GET"){
+      const rows=await db("ndh_branding?select=revision,logo,office,landscape&singleton=eq.true");
+      must(rows.length===1,"Chưa khởi tạo ảnh nhận diện.",503);
+      return send(200,publicBrand(rows[0]),origin);
+    }
     if(route==="api/login"&&req.method==="POST"){
       const b=await body(req,16384);
       must(typeof b.username==="string"&&b.username.length<=250&&typeof b.password==="string"&&b.password.length<=1000,"Thông tin đăng nhập không hợp lệ.");
@@ -69,6 +75,18 @@ Deno.serve(async(req:Request)=>{
       return send(200,{token:d.access_token,user:p.display_name||p.email,role:p.role,unit_id:p.unit_id,expires:d.expires_at},origin);
     }
     const p=await authenticated(req);
+    if(route==="api/branding"&&req.method==="PUT"){
+      requireBrandAdmin(p);
+      const b=await body(req,1100000),assets=checkBranding(b);
+      const r=await fetch(url+"/rest/v1/ndh_branding?singleton=eq.true&revision=eq."+b.revision+"&select=revision,logo,office,landscape",{
+        method:"PATCH",headers:{...dbHeaders,Prefer:"return=representation"},
+        body:JSON.stringify({...assets,revision:b.revision+1,updated_at:new Date().toISOString(),updated_by:p.id})
+      });
+      must(r.ok,"Không lưu được ảnh nhận diện.",502);
+      const rows=await r.json();
+      must(rows.length===1,"Ảnh vừa được thay đổi. Làm mới trước khi lưu lại.",409);
+      return send(200,publicBrand(rows[0]),origin);
+    }
     if(route==="api/state"&&req.method==="GET"){
       const row=await load();return send(200,{revision:row.revision,state:visible(row.state,p)},origin);
     }

@@ -150,3 +150,11 @@ Không sử dụng dữ liệu nội bộ khi chưa có hạ tầng được ph�
 - [Địa chỉ chính](https://namdonghaqt.github.io/theo_doi_nhiem_vu/) tự mở phân hệ Nhập văn bản · AI.
 - [Đăng nhập](https://namdonghaqt.github.io/theo_doi_nhiem_vu/#settings) chuyển đến Cài đặt.
 - Các đường dẫn cũ có /web/ tiếp tục hoạt động. Trang chuyển hướng không truyền mật khẩu, dữ liệu công vụ hay truy vấn URL.
+
+### Phiên bản 1.4 — Nhận diện cơ quan
+
+- Giao diện đỏ – vàng chủ đạo; xanh lá và xanh dương cho khu vực điều hành.
+- Logo được hiển thị xuyên suốt; ảnh trụ sở và phong cảnh hiển thị ở Tổng quan và Văn bản.
+- Tài khoản quản trị mở **Danh mục và cài đặt → Nhận diện cơ quan**, chọn ba tệp PNG/JPG/WebP (tối đa 10 MB/tệp), xác nhận ảnh được phép hiển thị công khai, rồi bấm **Lưu nhận diện**. Ứng dụng tự giảm kích thước ảnh và lưu cấu hình dùng chung trên Supabase; bản cục bộ lưu riêng trong trình duyệt.
+- Chỉ tải ảnh chính thức được phép công bố. Chưa cài ảnh mặc định để tránh sử dụng nhầm logo hoặc hình ảnh của địa phương khác.
+- Cơ sở dữ liệu nhận diện riêng biệt với dữ liệu nhiệm vụ; chỉ quản trị viên đang hoạt động mới có thể thay đổi.

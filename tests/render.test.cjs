@@ -3,6 +3,17 @@ test('render all feature sections, calculate with seeded data and generate Word 
 vm.createContext(ctx);for(const name of ['directory.js','core.js','app.js'])vm.runInContext(fs.readFileSync(path.resolve(__dirname,'../web',name),'utf8'),ctx,{filename:name});
 for(const p of ['overview','tasks','units','documents','assignment','reports','logs','settings']){vm.runInContext("page='"+p+"';render()",ctx);assert(node('#main').innerHTML.includes('<h1>'),p)}
 assert(node('#main').innerHTML.includes('77'));assert(node('#main').innerHTML.includes('https://vollftqpmkuvbhugqibp.supabase.co/functions/v1/ndh-api'));assert(node('#main').innerHTML.includes('readonly'));
+assert(node('#main').innerHTML.includes('Nhận diện cơ quan'));
+assert(!node('#main').innerHTML.includes('data-brand-file='));
+vm.runInContext("brandReady=true;session={role:'admin'};page='settings';render()",ctx);
+for(const key of ['logo','office','landscape'])assert(node('#main').innerHTML.includes('data-brand-file="'+key+'"'));
+assert(node('#main').innerHTML.includes('Lưu nhận diện'));
+assert(node('#main').innerHTML.includes('được phép hiển thị công khai'));
+vm.runInContext("session=null;page='documents';render()",ctx);
+assert(node('#identity-banner').innerHTML.includes('Trụ sở Đảng ủy phường'));
+assert(node('#identity-banner').innerHTML.includes('Phong cảnh Nam Đông Hà'));
+assert.equal(node('#identity-banner').hidden,false);
+assert(node('#brand-logo').innerHTML.includes('NDH'));
 vm.runInContext("page='documents';render()",ctx);
 assert(node('#main').innerHTML.includes('Phương án không dùng API'));
 const prompt=vm.runInContext("buildManualAIPrompt()",ctx);
