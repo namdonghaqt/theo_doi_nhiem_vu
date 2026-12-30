@@ -84,3 +84,46 @@ tests/             Kiểm thử
 .env.example       Mẫu biến môi trường (không chứa thông tin thật)
 Dockerfile         Triển khai máy chủ riêng
 ```
+
+## Phiên bản 1.1 – thử nghiệm máy chủ dữ liệu dùng chung (77 đầu mối)
+
+**Chưa tự động kết nối máy chủ:** trang GitHub Pages chỉ chứa mã giao diện công khai, không chứa dữ liệu nhiệm vụ thực tế, mật khẩu hoặc API key. Gói backend Supabase trong thư mục `supabase/` cần được triển khai vào project của cơ quan. Phiên bản Node cũ vẫn chạy độc lập cho cơ quan sử dụng máy chủ riêng. 
+
+### Khởi tạo dự án Supabase (gói Free để thử nghiệm)
+
+1. Tạo project Free trên tài khoản do cơ quan quản lý, lưu thông tin quản trị an toàn; không đưa mật khẩu, service-role key, token hoặc OpenAI API key vào GitHub/ChatGPT. Chọn vùng lưu trữ sau khi đánh giá yêu cầu bảo mật. Tắt đăng ký tự do trong Authentication; cấp tài khoản bằng danh sách đã phê duyệt.
+2. Áp dụng migration `supabase/migrations/20261230000100_ndh_pilot.sql` duy nhất một lần trên project mới. Migration khởi tạo 77 đầu mối và kho nhiệm vụ rỗng; bật RLS, thu hồi quyền anon/authenticated trực tiếp trên bốn bảng, cấp quyền cho service_role; RPC ghi dữ liệu so sánh phiên bản và ghi audit trong cùng giao dịch. 
+3. Trong Authentication > Users, tạo email của tài khoản quản trị đầu tiên, xác nhận email theo quy trình an toàn. Trong SQL Editor, ánh xạ tài khoản theo mẫu dưới đây (thay email/tên thật trong **SQL Editor**, không sửa và commit mã nguồn). Chỉ tài khoản có hồ sơ active mới đăng nhập được ứng dụng.
+
+```sql
+insert into public.ndh_profiles(id, display_name, role, unit_id, active)
+select id, 'Quản trị Văn phòng Đảng ủy', 'admin', null, true
+from auth.users where email = 'EMAIL_QUAN_TRI_CUA_CO_QUAN';
+-- Xem mã đầu mối để cấp tài khoản cho từng đơn vị:
+select u->>'id' as ma, u->>'name' as ten
+from public.ndh_state, jsonb_array_elements(state->'units') u
+order by u->>'id';
+-- Ví dụ: cấp tài khoản đầu mối (thay email và mã DV thực tế)
+insert into public.ndh_profiles(id, display_name, role, unit_id)
+select id, 'Tên người được cấp quyền', 'unit', 'DVx-xx'
+from auth.users where email = 'EMAIL_DAU_MOI';
+```
+
+| Vai trò | Phạm vi |
+|---|---|
+| admin / editor | Xem toàn bộ, giao nhiệm vụ, sửa phân công, thời hạn có căn cứ, cập nhật, AI, xuất báo cáo |
+| leader | Xem và báo cáo toàn bộ, không ghi, không AI |
+| unit | Xem nhiệm vụ mình chủ trì/phối hợp; chỉ sửa tiến độ, trạng thái, ngày hoàn thành, kết quả, minh chứng và ghi chú nhiệm vụ chủ trì |
+| viewer | Xem (cả hệ thống nếu unit_id rỗng; theo đầu mối nếu có unit_id) |
+
+4. Deploy Edge Function `ndh-api` gồm `index.ts`, `policy.mjs`, `ai.mjs` từ thư mục tương ứng, với cấu hình `verify_jwt = false` vì endpoint login công khai; các endpoint còn lại kiểm tra token qua Supabase Auth, hồ sơ quyền và phạm vi dữ liệu. CLI (khi đã xác thực an toàn): `supabase functions deploy ndh-api --project-ref PROJECT_REF --no-verify-jwt`. Có thể deploy bằng công cụ tích hợp có quyền quản trị project. Không vô hiệu hóa kiểm tra quyền trong mã.
+5. Đặt secret `OPENAI_API_KEY` trong **Supabase Edge Function Secrets**, không đặt trong GitHub Pages hoặc mã. Tùy chọn `OPENAI_MODEL` (mặc định gpt-4.1-mini) và `NDH_ALLOWED_ORIGINS` (mặc định https://namdonghaqt.github.io). API OpenAI có hóa đơn riêng với ChatGPT Plus. Hạn mức thử nghiệm: 5 lượt/giờ/tài khoản, 30 lượt/ngày toàn hệ thống; 10 MB tổng tệp. Hạn mức này không phải trần chi phí tuyệt đối; theo dõi dự toán API, chỉ gửi dữ liệu cho phép.
+6. Mở https://namdonghaqt.github.io/theo_doi_nhiem_vu/ → Danh mục và cài đặt → nhập endpoint `https://PROJECT_REF.supabase.co/functions/v1/ndh-api` và email/mật khẩu được cấp. Chỉ dùng endpoint do quản trị viên xác minh. 
+7. Kiểm tra bằng dữ liệu giả lập: tạo nhiệm vụ A chủ trì/B phối hợp, đăng nhập A cập nhật tiến độ, B chỉ xem, C không thấy nhiệm vụ, lãnh đạo chỉ xem toàn bộ; thử đăng nhập sai, thay đổi đồng thời, khóa tài khoản, xuất file và AI ba nhóm văn bản. Chỉ khi nghiệm thu quyền truy cập, sao lưu/khôi phục, xử lý dữ liệu, phê duyệt hạ tầng và có quy trình cấp quyền mới đưa vào sử dụng chính thức.
+
+### Vận hành
+- Gói Free phù hợp pilot, có hạn mức, có thể bị tạm dừng khi không hoạt động và không nên coi là hạ tầng chính thức có cam kết dự phòng. Sao lưu JSON định kỳ từ tài khoản quản trị và kiểm thử khôi phục; bảo quản bản sao bằng phương thức được cơ quan phê duyệt. Nhật ký máy chủ được giữ riêng trong bảng ndh_audit; bản sao JSON không bao gồm tài khoản đăng nhập hoặc audit cơ sở dữ liệu.
+- Cấp quyền, thu hồi quyền và khóa tài khoản qua Supabase Auth và bảng ndh_profiles; ứng dụng chưa có UI quản lý tài khoản tự phục vụ. Mỗi người đăng nhập tài khoản riêng, không dùng chung mật khẩu.
+- Mô hình dữ liệu JSON một bản ghi sử dụng khóa phiên bản để phù hợp thử nghiệm quy mô nhỏ; nếu khối lượng nhiệm vụ và số lượt cập nhật đồng thời tăng, cần chuyển sang bảng nhiệm vụ quan hệ và hệ thống sao lưu, SLA thích hợp.
+- Không đưa tài liệu mật, văn bản nội bộ hạn chế hoặc thông tin cá nhân không cần thiết lên GitHub, dịch vụ cloud hoặc OpenAI khi chưa được phép. AI chỉ tạo bản đề xuất, chuyên viên xác minh và lưu thủ công.
+- `npm test` kiểm tra lõi, giao diện, backend Node và chính sách quyền hosted. Các kiểm thử này không thay thế nghiệm thu dịch vụ Supabase/OpenAI thực tế.

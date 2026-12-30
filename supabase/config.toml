@@ -1,0 +1,6 @@
+project_id = "nam-dong-ha-theo-doi-nhiem-vu"
+
+[functions.ndh-api]
+# Every protected route verifies the access token against Supabase Auth.
+# Login itself intentionally has no JWT.
+verify_jwt = false
