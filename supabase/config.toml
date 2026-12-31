@@ -4,3 +4,7 @@ project_id = "nam-dong-ha-theo-doi-nhiem-vu"
 # Every protected route verifies the access token against Supabase Auth.
 # Login itself intentionally has no JWT.
 verify_jwt = false
+
+[functions.ndh-v18]
+# Validates server-side opaque sessions; public routes disclose no records.
+verify_jwt = false

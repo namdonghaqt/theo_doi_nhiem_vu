@@ -1,8 +1,48 @@
-<!doctype html><html lang="vi"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="color-scheme" content="light"><meta name="description" content="Hệ thống cập nhật và theo dõi nhiệm vụ Văn phòng Đảng ủy phường Nam Đông Hà"><title>Theo dõi nhiệm vụ | Đảng ủy phường Nam Đông Hà</title><link rel="stylesheet" href="./style.css?v=1.4"></head>
-<body><a class="skip" href="#main">Đến nội dung</a><div id="shell">
-<aside class="sidebar" id="sidebar"><div class="brand"><div class="brand-mark" id="brand-logo" aria-label="Vị trí logo phường Nam Đông Hà"><span>NDH</span></div><div><strong>ĐẢNG ỦY PHƯỜNG<br>NAM ĐÔNG HÀ</strong><small>Văn phòng Đảng ủy</small></div></div>
-<div class="nav-label">ĐIỀU HÀNH</div><nav aria-label="Phân hệ" id="nav"></nav><div class="sidebar-bottom"><span class="dot"></span><div><strong id="connection-label">Dữ liệu trên máy</strong><small id="connection-detail">Chưa kết nối máy chủ</small></div></div></aside>
-<div class="workspace"><header class="topbar"><button class="icon-btn mobile-menu" id="menu-toggle" aria-label="Mở menu">☰</button><div class="top-title"><span>VĂN PHÒNG ĐẢNG ỦY</span><strong id="breadcrumb">Tổng quan</strong></div><div class="top-actions"><span id="today-label"></span><button class="btn slim" id="sync-button">↻ Làm mới</button><button class="btn primary slim" id="quick-add">＋ Giao nhiệm vụ</button></div></header>
-<div id="identity-banner" hidden></div><main id="main" tabindex="-1"></main><footer>Hệ thống theo dõi nhiệm vụ · Văn phòng Đảng ủy phường Nam Đông Hà <span>Phiên bản 1.4 · Thử nghiệm trực tuyến</span></footer></div></div>
-<div id="toast" role="status" aria-live="polite"></div><dialog id="task-dialog"></dialog><dialog id="generic-dialog"></dialog>
-<script src="./directory.js"></script><script src="./core.js"></script><script src="./app.js?v=1.4"></script></body></html>
+<!doctype html><html lang="vi"><head><meta charset="utf-8"><meta name="referrer" content="no-referrer"><meta http-equiv="Content-Security-Policy" content="default-src 'self'; connect-src https://vollftqpmkuvbhugqibp.supabase.co; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' blob: data:; object-src 'none'; base-uri 'self'; form-action 'none'"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#80141d"><title>Đảng ủy phường Nam Đông Hà | Hệ thống điều hành nhiệm vụ</title><link rel="icon" href="./images/logo.webp" type="image/webp"><link rel="stylesheet" href="./style.css?v=1.8.1"></head><body>
+<div id="login" class="public-home" hidden>
+<header class="public-header">
+  <a class="public-brand" href="./" aria-label="Trang chủ"><img src="./images/logo.webp" alt="Logo phường Nam Đông Hà"><div><div class="public-agency">ĐẢNG ỦY PHƯỜNG NAM ĐÔNG HÀ</div><h1>HỆ THỐNG ĐIỀU HÀNH NHIỆM VỤ</h1><p>Tiếp nhận · Giao nhiệm vụ · Theo dõi · Đôn đốc · Cảnh báo · Báo cáo</p></div></a>
+  <div class="public-header-right"><details id="public-auth-menu" class="public-auth"><summary><span class="auth-icon" aria-hidden="true">♙</span><span>Quản trị viên</span><span aria-hidden="true">▾</span></summary><div class="auth-options"><span>Chọn loại tài khoản để đăng nhập</span><button type="button" data-role-choice="admin"><strong>Quản trị</strong><small>Điều hành toàn hệ thống</small></button><button type="button" data-role-choice="editor"><strong>Cập nhật</strong><small>Cập nhật nhiệm vụ của đơn vị</small></button><button type="button" data-role-choice="viewer"><strong>Chỉ xem</strong><small>Theo dõi và xuất báo cáo</small></button></div></details></div>
+</header>
+<div class="public-shell">
+  <aside class="public-sidebar">
+    <div class="public-side-title">ĐIỀU HÀNH</div>
+    <nav aria-label="Điều hướng trang tổng quan">
+      <button type="button" class="public-active" data-public-page="dashboard"><span aria-hidden="true">⌂</span>Tổng quan</button>
+      <button type="button" data-public-page="tasks"><span aria-hidden="true">▤</span>Danh sách nhiệm vụ</button>
+      <button type="button" data-public-page="over"><span aria-hidden="true">△</span>Cảnh báo tiến độ</button>
+      <button type="button" data-public-page="journal"><span aria-hidden="true">◷</span>Nhật ký đôn đốc</button>
+      <button type="button" data-public-page="documents"><span aria-hidden="true">▧</span>Văn bản giao nhiệm vụ</button>
+      <button type="button" data-public-page="report"><span aria-hidden="true">▥</span>Báo cáo – Thống kê</button>
+      <button type="button" data-public-page="search"><span aria-hidden="true">⌕</span>Tra cứu – Tìm kiếm</button>
+      <button type="button" data-public-page="admin"><span aria-hidden="true">⚙</span>Thiết lập hệ thống</button>
+    </nav>
+    <div class="public-side-image"><img src="./images/tru-so.webp" alt="Trụ sở Đảng ủy phường Nam Đông Hà"><span>ĐẢNG ỦY PHƯỜNG<br><strong>NAM ĐÔNG HÀ</strong></span></div>
+  </aside>
+  <main class="public-main" aria-label="Tổng quan điều hành">
+    <div class="public-topline"><div><div class="public-breadcrumb">Trang chủ / Tổng quan</div><h2>Tổng quan điều hành</h2></div><div class="public-updated" id="public-updated">Đang tải số liệu…</div></div>
+    <div id="public-overview" aria-live="polite"><p>Đang tải tổng quan…</p></div>
+  </main>
+</div>
+<footer class="public-footer"><span>Đảng ủy phường Nam Đông Hà</span><span>Hệ thống điều hành nhiệm vụ · Phiên bản 1.8 · Trực tuyến</span></footer>
+</div>
+<dialog id="signin-dialog" class="signin-dialog" aria-labelledby="signin-title">
+  <form id="login-form">
+    <div class="modal-head"><div><h2 id="signin-title">Đăng nhập hệ thống</h2><p class="signin-agency">Đảng ủy phường Nam Đông Hà</p></div><button type="button" class="icon-button" id="signin-close" aria-label="Đóng">✕</button></div>
+    <div class="signin-fields">
+      <label>Loại tài khoản<select name="role" id="login-role" required><option value="">Chọn loại tài khoản</option><option value="admin">Quản trị</option><option value="editor">Cập nhật</option><option value="viewer">Chỉ xem</option></select></label>
+      <label>Tên đăng nhập, họ tên hoặc số CCCD<input name="username" autocomplete="username" required></label>
+      <label>Mật khẩu<input name="password" type="password" autocomplete="current-password" required></label>
+      <div id="login-error" role="alert"></div>
+      <button class="primary big" type="submit" id="signin-submit">Đăng nhập</button>
+    </div>
+  </form>
+</dialog>
+<div id="app" hidden>
+<header><div class="brand"><div class="brand-mark"><img src="./images/logo.webp" alt="Logo phường Nam Đông Hà"></div><div><small>ĐẢNG ỦY PHƯỜNG NAM ĐÔNG HÀ</small><strong>Hệ thống điều hành nhiệm vụ</strong></div></div><div class="header-right"><span id="orgname"></span><button class="header-button" id="account"></button><button class="header-button" id="logout">Thoát</button></div></header>
+<div class="mobile-nav"><button id="mobile-menu" type="button" aria-controls="tabs" aria-expanded="false">☰ Menu</button><strong id="mobile-role"></strong></div>
+<div class="workspace-shell"><nav id="tabs" aria-label="Điều hướng"></nav><main><div id="view"></div></main></div><footer>Hệ thống điều hành nhiệm vụ &nbsp;·&nbsp; Phiên bản 1.8 · Trực tuyến</footer>
+</div>
+<dialog id="modal"><form id="modal-form"><div class="modal-head"><h2 id="modal-title"></h2><button type="button" class="icon-button" id="modal-close" aria-label="Đóng">✕</button></div><div id="modal-body"></div><div id="modal-error" role="alert"></div><div class="modal-footer"><button type="button" id="modal-cancel">Hủy</button><button type="submit" class="primary" id="modal-submit">Lưu</button></div></form></dialog>
+<div id="toast" role="status"></div>
+<script src="./app.js?v=1.8.1"></script></body></html>
