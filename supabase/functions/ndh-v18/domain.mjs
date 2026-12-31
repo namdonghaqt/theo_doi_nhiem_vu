@@ -1,5 +1,6 @@
 export const ROLES=["admin","editor","viewer"],GROUPS=["Khối Đảng","Khối HĐND","Khối UBND","Khối MTTQVN","Khác"],STATES=["Chưa thực hiện","Đang thực hiện","Chờ duyệt","Hoàn thành","Yêu cầu bổ sung"],AUTHORITIES=["Bí thư Đảng ủy","Phó Bí thư Đảng ủy","Thường trực Đảng ủy","Ban Thường vụ Đảng ủy","Ban Chấp hành Đảng bộ","Nguồn khác"];
 export const must=(v,msg="Dữ liệu không hợp lệ.",status=400)=>{if(!v)throw Object.assign(Error(msg),{status})};
+export const validateNewPassword=pw=>must(typeof pw==="string"&&Array.from(pw).length===9&&pw!=="namdongha","Mật khẩu mới phải đúng 9 ký tự và khác mật khẩu mặc định.");
 export const today=()=>new Date(Date.now()+7*3600000).toISOString().slice(0,10),now=()=>new Date(Date.now()+7*3600000).toISOString().slice(0,19);
 export const text=(v,max=200,required=false)=>{v=v??"";must(typeof v==="string"&&v.trim().length<=max&&(!required||v.trim().length),"Kiểm tra thông tin bắt buộc.");return v.trim()};
 export const num=(v,min=1,max=2147483647)=>{must((typeof v==="number"||typeof v==="string"&&v.trim()!=="")&&Number.isInteger(Number(v))&&Number(v)>=min&&Number(v)<=max,"Giá trị số không hợp lệ.");return Number(v)};

@@ -1,4 +1,4 @@
-import {must,ROLES,text,num,day,norm,find,next,log,now,today,dataView,profile,overview,validateUserDraft,checkMutation,mutate} from "./domain.mjs";
+import {must,ROLES,text,num,day,norm,find,next,log,now,today,dataView,profile,overview,validateUserDraft,validateNewPassword,checkMutation,mutate} from "./domain.mjs";
 import {exportWord} from "./word.mjs";
 const url=Deno.env.get("SUPABASE_URL");
 function key(modern,legacy){const raw=Deno.env.get(modern);if(raw){try{const v=JSON.parse(raw).default;if(typeof v==="string"&&v)return v}catch{}}const v=Deno.env.get(legacy);if(!v)throw Error("Missing server credentials");return v}
@@ -51,7 +51,7 @@ Deno.serve(async(req)=>{
   if(req.method==="GET"&&route==="session")return send(200,{user:session?profile(s,session.u):null,csrf:""},origin);
   must(session,"Vui lòng đăng nhập.",401);const u=session.u;
   if(req.method==="POST"&&route==="logout"){s.sessions=s.sessions.filter((x)=>x.token!==session.token);await commit(row);return send(200,{ok:true},origin)}
-  if(req.method==="POST"&&route==="password"){const d=await json(req),old=d.old,pw=d.new;must(typeof old==="string"&&old.length>0&&old.length<=1000&&typeof pw==="string"&&pw.length<=1000,"Mật khẩu không hợp lệ.");must(pw.length>=12&&pw!=="namdongha","Mật khẩu mới tối thiểu 12 ký tự, khác mật khẩu mặc định.");const a=await authLogin(u.auth_email,old);must(a?.user?.id===u.auth_id,"Mật khẩu hiện tại không đúng.");await authAdmin("PUT","/"+u.auth_id,{password:pw});u.must_change=0;revoke(s,u.id);log(s,u,"Đổi mật khẩu","Tài khoản cá nhân");await commit(row);return send(200,{ok:true},origin)}
+  if(req.method==="POST"&&route==="password"){const d=await json(req),old=d.old,pw=d.new;must(typeof old==="string"&&old.length>0&&old.length<=1000&&typeof pw==="string"&&pw.length<=1000,"Mật khẩu không hợp lệ.");validateNewPassword(pw);const a=await authLogin(u.auth_email,old);must(a?.user?.id===u.auth_id,"Mật khẩu hiện tại không đúng.");await authAdmin("PUT","/"+u.auth_id,{password:pw});u.must_change=0;revoke(s,u.id);log(s,u,"Đổi mật khẩu","Tài khoản cá nhân");await commit(row);return send(200,{ok:true},origin)}
   must(!u.must_change,"Cần đổi mật khẩu mặc định trước khi sử dụng.",403);
   if(req.method==="GET"&&route==="data")return send(200,dataView(s,u),origin);
   if(req.method==="GET"&&route==="file"){const e=find(s.evidence,num(U.searchParams.get("id"))),t=e&&find(s.tasks,e.task_id);must(t&&(u.role==="admin"||t.unit_id===u.unit_id),"Không tìm thấy minh chứng.",404);return getFile(e.file_id,origin,e.name)}

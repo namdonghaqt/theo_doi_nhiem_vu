@@ -3,7 +3,7 @@
 Phiên bản **1.8 trực tuyến**. Địa chỉ: https://namdonghaqt.github.io/theo_doi_nhiem_vu/
 
 - GitHub Pages phục vụ giao diện web. Supabase Edge Function `ndh-v18` xử lý xác thực, phân quyền và nghiệp vụ; dữ liệu được lưu trong Supabase, không phải localStorage.
-- Quản trị gốc dùng tài khoản đã có (tên đăng nhập `admin` hoặc email đăng nhập trước đây) và mật khẩu cũ. Tài khoản do quản trị tạo dùng mật khẩu ban đầu `namdongha`, bắt buộc đổi khi đăng nhập lần đầu. Mật khẩu mới tối thiểu 12 ký tự.
+- Quản trị gốc dùng tài khoản đã có (tên đăng nhập `admin` hoặc email đăng nhập trước đây) và mật khẩu cũ. Tài khoản do quản trị tạo dùng mật khẩu ban đầu `namdongha`, bắt buộc đổi khi đăng nhập lần đầu. Mật khẩu mới phải đúng 9 ký tự và khác mật khẩu mặc định cho mọi vai trò. Mật khẩu có trước khi đổi quy định vẫn đăng nhập được đến khi người dùng đổi mật khẩu.
 - Cập nhật và Chỉ xem được giới hạn theo đơn vị. Quản trị tạo/chỉnh sửa/xóa nhóm, đơn vị, chương trình, người dùng, văn bản và nhiệm vụ; không xóa danh mục đang được tham chiếu trước khi xử lý liên kết. Các biểu xuất là Word (.docx).
 - Tổng quan chưa đăng nhập mặc định không công khai số liệu; quản trị có thể bật số liệu tổng hợp không chứa thông tin chi tiết trong phần cấu hình.
 - Dữ liệu và minh chứng nằm trong bảng riêng tư, không cấp truy cập trực tiếp cho vai trò anon/authenticated. Mã nguồn này không chứa mật khẩu quản trị hay service-role key.
