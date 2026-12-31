@@ -1,17 +1,18 @@
 # Hệ thống điều hành nhiệm vụ — Đảng ủy phường Nam Đông Hà
 
-Phiên bản **1.9 trực tuyến**. Địa chỉ: https://namdonghaqt.github.io/theo_doi_nhiem_vu/
+Phiên bản **1.10 trực tuyến**. Địa chỉ: https://namdonghaqt.github.io/theo_doi_nhiem_vu/
 
 - GitHub Pages phục vụ giao diện web. Supabase Edge Function `ndh-v18` xử lý xác thực, phân quyền và nghiệp vụ; dữ liệu được lưu trong Supabase, không phải localStorage.
 - Quản trị gốc dùng tài khoản đã có (tên đăng nhập `admin` hoặc email đăng nhập trước đây) và mật khẩu cũ. Tài khoản do quản trị tạo dùng mật khẩu ban đầu `namdongha`, bắt buộc đổi khi đăng nhập lần đầu. Mật khẩu mới phải đúng 9 ký tự và khác mật khẩu mặc định cho mọi vai trò. Mật khẩu có trước khi đổi quy định vẫn đăng nhập được đến khi người dùng đổi mật khẩu.
 - Cập nhật và Chỉ xem được giới hạn theo đơn vị. Quản trị tạo/chỉnh sửa/xóa nhóm, đơn vị, chương trình, người dùng, văn bản và nhiệm vụ; không xóa danh mục đang được tham chiếu trước khi xử lý liên kết. Các biểu xuất là Word (.docx).
-- Tổng quan trước đăng nhập: quản trị bật/tắt công khai số liệu tổng hợp và tên danh mục chương trình/nhóm đơn vị. Bộ lọc năm/kỳ tính theo hạn hoàn thành (toàn thời gian bao gồm nhiệm vụ không có hạn), chương trình và nhóm tác động tới báo cáo tổng hợp; cảnh báo tính tại thời điểm hiện tại. Không trả tên nhiệm vụ, văn bản, cá nhân hoặc minh chứng. Số đơn vị chủ trì là tổng danh mục đơn vị do quản trị tạo.
+- Tổng quan trước đăng nhập: quản trị bật/tắt công khai số liệu tổng hợp và tên danh mục chương trình/nhóm/đơn vị chủ trì. Bộ lọc năm/kỳ tính theo hạn hoàn thành (toàn thời gian bao gồm nhiệm vụ không có hạn), chương trình và nhóm tác động tới báo cáo tổng hợp; cảnh báo tính tại thời điểm hiện tại. Không trả tên nhiệm vụ, văn bản, cá nhân hoặc minh chứng. Số đơn vị chủ trì là tổng danh mục đơn vị do quản trị tạo.
+- Năm báo cáo mặc định là năm hiện tại theo lịch Việt Nam, danh sách gồm năm đó và hai năm liền trước; vẫn có Toàn thời gian. Báo cáo công khai, báo cáo nội bộ và Word thể hiện tổng nhóm và từng đơn vị chủ trì theo danh mục; đơn vị chưa nhận việc vẫn có dòng 0. Người dùng có thứ tự trong đơn vị; dữ liệu chưa có thứ tự dùng thứ tự ID ổn định và chỉ lưu khi chỉnh sửa.
 - Khi giao nhiệm vụ, nhập văn bản căn cứ hoặc chọn văn bản đã có; số, ngày ban hành, cơ quan ban hành, trích yếu, nguồn giao, đơn vị và người phụ trách được liên kết tự động. Dữ liệu trước đây được giữ nguyên, cơ quan ban hành cũ chưa có thì hiển thị “Chưa bổ sung”.
 - Dữ liệu và minh chứng nằm trong bảng riêng tư, không cấp truy cập trực tiếp cho vai trò anon/authenticated. Mã nguồn này không chứa mật khẩu quản trị hay service-role key.
 
 ## Triển khai
-Quy trình GitHub Actions `.github/workflows/pages.yml` công bố `index.html` và `web/` khi cập nhật nhánh main. Backend: `supabase/functions/ndh-v18/`; migration khởi tạo: `supabase/migrations/20261231000100_ndh_v18_online.sql`. Migration chỉ được áp dụng một lần. Phiên bản 1.9 không cần chạy migration hoặc khởi tạo lại dữ liệu. Giữ nguyên bảng, tài khoản, tệp và trạng thái hiện hành. Hàm `ndh-api` cũ trả về 410.
+Quy trình GitHub Actions `.github/workflows/pages.yml` công bố `index.html` và `web/` khi cập nhật nhánh main. Backend: `supabase/functions/ndh-v18/`; migration khởi tạo: `supabase/migrations/20261231000100_ndh_v18_online.sql`. Migration chỉ được áp dụng một lần. Phiên bản 1.10 không cần chạy migration hoặc khởi tạo lại dữ liệu. Giữ nguyên bảng, tài khoản, tệp và trạng thái hiện hành. Hàm `ndh-api` cũ trả về 410.
 
-Kiểm thử nghiệp vụ độc lập: `node tests/v18-domain.mjs && node tests/v19-domain.mjs`.
+Kiểm thử nghiệp vụ độc lập: `node tests/v18-domain.mjs && node tests/v19-domain.mjs && node tests/v110-domain.mjs && node tests/v110-frontend.mjs`.
 
 Trước khi nhập dữ liệu thật, kiểm tra đăng nhập quản trị, cấu hình danh mục và kiểm tra phân quyền với một tài khoản mẫu. Không đưa văn bản mật, ảnh minh chứng chứa thông tin nhạy cảm hoặc CCCD thật vào hệ thống trước khi cơ quan xác nhận yêu cầu bảo mật và lưu trữ phù hợp.

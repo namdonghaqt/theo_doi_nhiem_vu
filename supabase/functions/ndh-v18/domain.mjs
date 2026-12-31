@@ -16,13 +16,22 @@ const task=(s,u,id)=>{let t=get(s.tasks,id);must(scoped(u,t),"Không tìm thấy
 const unit=(s,id,required=true)=>{if(!id&&!required)return null;let x=find(s.units,text(id,100,true));must(x&&x.active,"Đơn vị chủ trì không hợp lệ.");return x};
 const doc=(s,id)=>id?get(s.documents,id).id:null;
 const ord=xs=>[...xs].sort((a,b)=>a.sort_order-b.sort_order||a.name.localeCompare(b.name,"vi")||String(a.id).localeCompare(String(b.id)));
+// Missing legacy orders are displayed deterministically without rewriting stored records.
+const validOrder=v=>Number.isInteger(v)&&v>=1&&v<=999999;
+export const userOrder=(s,u)=>validOrder(u.sort_order)?u.sort_order:Math.max(1,[...s.users].filter(x=>(x.unit_id||null)===(u.unit_id||null)).sort((a,b)=>a.id-b.id).findIndex(x=>x.id===u.id)+1);
+const orderedUsers=(s,units)=>{
+ const rank=new Map(units.map((x,i)=>[x.id,i]));
+ const r=u=>!u.unit_id?-1:rank.get(u.unit_id)??Number.MAX_SAFE_INTEGER;
+ return [...s.users].sort((a,b)=>r(a)-r(b)||userOrder(s,a)-userOrder(s,b)||a.id-b.id);
+};
+const nextUserOrder=(s,uid)=>Math.min(999999,Math.max(0,...s.users.filter(x=>(x.unit_id||null)===(uid||null)).map(x=>userOrder(s,x)))+1);
 export const profile=(s,u)=>({id:u.id,display:u.display,username:u.username,role:u.role,unit_id:u.unit_id,unit_name:find(s.units,u.unit_id)?.name||"",must_change:u.must_change});
 export function dataView(s,u){
  const admin=u.role==="admin",tasks=s.tasks.filter(t=>scoped(u,t)),ids=new Set(tasks.map(t=>t.id));
  const groups=ord(s.unit_groups),units=groups.flatMap(g=>ord(s.units.filter(x=>x.group_id===g.id)).map(x=>({...x,group_name:g.name}))).filter(x=>admin||x.id===u.unit_id);
- const people=s.users.filter(x=>x.unit_id&&(admin||x.unit_id===u.unit_id)).map(x=>({id:x.id,name:x.display,unit_id:x.unit_id,unit:find(s.units,x.unit_id)?.name,role:x.role,active:x.active}));
+ const people=orderedUsers(s,units).filter(x=>x.unit_id&&(admin||x.unit_id===u.unit_id)).map(x=>({id:x.id,name:x.display,unit_id:x.unit_id,unit:find(s.units,x.unit_id)?.name,role:x.role,active:x.active}));
  const res={organization:s.organization,tasks:tasks.map(t=>({...t,program:find(s.programs,t.program_id)?.title||"",unit_name:find(s.units,t.unit_id)?.name||"",lead_unit:find(s.units,t.unit_id)?.name||"",document_number:find(s.documents,t.document_id)?.number||"",authority:find(s.documents,t.document_id)?.authority||"",document_issuer:find(s.documents,t.document_id)?.issuer||"",document_issued:find(s.documents,t.document_id)?.issued||"",document_title:find(s.documents,t.document_id)?.title||"",owner:t.assignee_id?find(s.users,t.assignee_id)?.display||t.owner||"":t.owner||"",has_assignment:!!t.assignee_id||!!t.owner})),programs:s.programs.filter(p=>admin||tasks.some(t=>t.program_id===p.id)),documents:s.documents.filter(d=>admin||tasks.some(t=>t.document_id===d.id)),people,units,groups:GROUPS,states:STATES,authorities:AUTHORITIES,evidence:s.evidence.filter(e=>ids.has(e.task_id)).map(({file_id,...e})=>e),branding:s.branding.map(({file_id,mime,...x})=>x),branding_layout:s.branding_layout,unit_target:s.units.length};
- if(admin)Object.assign(res,{unit_groups:groups,users:s.users.map(({auth_id,auth_email,cccd_token,...x})=>({...x,linked:!!x.unit_id,unit_name:find(s.units,x.unit_id)?.name||""})),logs:s.logs.slice(0,200),public_summary:s.public_summary});
+ if(admin)Object.assign(res,{unit_groups:groups,users:orderedUsers(s,units).map(({auth_id,auth_email,cccd_token,...x})=>({...x,sort_order:userOrder(s,x),linked:!!x.unit_id,unit_name:find(s.units,x.unit_id)?.name||""})),logs:s.logs.slice(0,200),public_summary:s.public_summary});
  return res;
 }
 // Aggregate only; no individual task, document, user or file data is sent to guests.
@@ -51,13 +60,17 @@ export function overview(s,filters={}){
  const asof=today(),ts=Date.parse(asof+"T00:00:00Z"),endDate=range&&range.end<asof?range.end:asof,weekEnd=Date.parse(endDate+"T00:00:00Z"),days=d=>d?Math.round((Date.parse(d+"T00:00:00Z")-ts)/dayMs):null;
  const weekly=Array.from({length:4},(_,i)=>{const end=new Date(weekEnd-(3-i)*7*dayMs),start=new Date(+end-6*dayMs);return {label:start.toISOString().slice(5,10).split("-").reverse().join("/")+"–"+end.toISOString().slice(5,10).split("-").reverse().join("/"),count:0}});
  const makeCounts=()=>({total:0,done:0,over:0,soon:0,active:0,risk:0,nodue:0,review:0,revise:0,new_done:0});
- const c=makeCounts(),byGroup=new Map();
+ const c=makeCounts(),byGroup=new Map(),byUnit=new Map(),unitIds=new Set(s.units.map(u=>u.id));
  function update(c,t){c.total++;if(t.status==="Hoàn thành"){c.done++;const age=days(t.completed_on);if(age!==null&&age<=0&&age>=-6)c.new_done++}else{if(t.status==="Chờ duyệt")c.review++;if(t.status==="Yêu cầu bổ sung")c.revise++;const d=days(t.deadline);if(d===null||!Number.isFinite(d)){c.nodue++;c.active++}else if(d<0)c.over++;else if(d<=7)c.soon++;else{c.active++;if(d<=15)c.risk++}}}
- for(const t of ts0){update(c,t);const g=groupOf(t);if(!byGroup.has(g))byGroup.set(g,makeCounts());update(byGroup.get(g),t);
+ for(const t of ts0){update(c,t);const g=groupOf(t);if(!byGroup.has(g))byGroup.set(g,makeCounts());update(byGroup.get(g),t);const uid=unitIds.has(t.unit_id)?t.unit_id:null;if(!byUnit.has(uid))byUnit.set(uid,makeCounts());update(byUnit.get(uid),t);
  if(t.status==="Hoàn thành"&&t.completed_on){const age=Math.round((weekEnd-Date.parse(t.completed_on+"T00:00:00Z"))/dayMs);if(age>=0&&age<=27)weekly[3-Math.floor(age/7)].count++}}
- const groupRows=ord(s.unit_groups).map(g=>({id:String(g.id),name:g.name}));if(s.tasks.some(t=>groupOf(t)==="none"))groupRows.push({id:"none",name:"Chưa thuộc nhóm"});
- const years=[...new Set([asof.slice(0,4),...s.tasks.map(t=>t.deadline?.slice(0,4)).filter(y=>/^\d{4}$/.test(y||"")&&Number(y)>=1900&&Number(y)<=2200)])].sort((a,b)=>Number(b)-Number(a));
- const groups=groupRows.filter(g=>!group||g.id===group).map(g=>({...g,...(byGroup.get(g.id)||makeCounts())}));
+ const groupRows=ord(s.unit_groups).map(g=>({id:String(g.id),name:g.name}));if(s.tasks.some(t=>groupOf(t)==="none")||s.units.some(u=>!groupIds.has(String(u.group_id))))groupRows.push({id:"none",name:"Chưa thuộc nhóm"});
+ const currentYear=Number(asof.slice(0,4)),years=[currentYear,currentYear-1,currentYear-2].map(String);
+ const groups=groupRows.filter(g=>!group||g.id===group).map(g=>{
+   const units=ord(s.units.filter(u=>(groupIds.has(String(u.group_id))?String(u.group_id):"none")===g.id)).map(u=>({id:u.id,name:u.name,...(byUnit.get(u.id)||makeCounts())}));
+   if(g.id==="none"&&byUnit.has(null))units.push({id:"unassigned",name:"Chưa gắn đơn vị chủ trì",...byUnit.get(null)});
+   return {...g,...(byGroup.get(g.id)||makeCounts()),units};
+ });
  Object.assign(c,{documents:filtered?s.documents.filter(d=>linkedIds.has(d.id)).length:s.documents.length,unlinked_documents:filtered?null:s.documents.filter(d=>!allLinked.has(d.id)).length});
  return {enabled:true,counts:c,weekly,groups,catalog:{units:s.units.length,programs:s.programs.length,documents:s.documents.length},options:{years,programs:s.programs.map(p=>({id:String(p.id),name:p.title})),groups:groupRows},filters:{year,period,program,group,filtered},asof,weekly_end:endDate,updated:now(),demo:false};
 }
@@ -77,7 +90,8 @@ export function validateUserDraft(s,u,d,digest){
  if(old?.legacy_admin)must(active&&role==="admin"&&!un,"Không thay đổi tài khoản quản trị gốc.");
  if(old?.role==="admin"&&old.active&&(!active||role!=="admin"))must(s.users.filter(x=>x.active&&x.role==="admin").length>1,"Cần giữ ít nhất một quản trị viên.");
  must(!token||!s.users.some(x=>x.id!==old?.id&&x.cccd_token===token),"CCCD đã có tài khoản.");
- return {old,patch:{display,role,unit_id:un?.id||null,active,cccd_token:token,cccd_last4:last4,phone}}
+ const sort_order=d.sort_order!==undefined?num(d.sort_order,1,999999):old?userOrder(s,old):nextUserOrder(s,un?.id);
+ return {old,patch:{display,role,unit_id:un?.id||null,active,cccd_token:token,cccd_last4:last4,phone,sort_order}}
 }
 export function checkMutation(s,u,route,d){
  must(u.active,"Tài khoản đã bị khóa.",403);
