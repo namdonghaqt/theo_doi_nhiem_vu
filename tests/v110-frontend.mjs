@@ -19,5 +19,5 @@ run('user={role:"admin"};D={unit_groups:[{id:2,name:"Nhóm A"}],units:[{id:"u1",
 const r=run('report()');assert(r.includes("Nhóm A"));assert(r.includes("Văn phòng"));assert(r.includes("Chi bộ"));assert(r.includes("hierarchy-total"));
 assert(run('orderField(2)').includes('name="sort_order"'));assert(run('accounts()').includes("Thứ tự"));
 assert(js.indexOf("nav-logo")<js.indexOf('class="role-tag"'));
-assert(css.includes('font-family:"Times New Roman",Times,serif'));assert(html.includes("Phiên bản 1.10"));
+assert(css.includes('font-family:"Times New Roman",Times,serif'));assert(/Phiên bản 1\.(?:10|11)/.test(html));
 console.log("PASS v1.10 UI: năm mặc định, dòng nhóm/đơn vị, thứ tự, logo, font.");

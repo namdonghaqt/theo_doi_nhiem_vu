@@ -1,0 +1,14 @@
+import assert from "node:assert/strict";
+import fs from "node:fs";
+const read=p=>fs.readFileSync(new URL("../"+p,import.meta.url),"utf8");
+const html=read("web/index.html"),css=read("web/style.css"),js=read("web/app.js");
+assert(html.includes('v=1.11.0'));assert.equal((html.match(/src="\.\/images\/vien-duoi-v111\.webp"/g)||[]).length,2);
+assert.equal((html.match(/>HỆ THỐNG ĐIỀU HÀNH NHIỆM VỤ</g)||[]).length,2);
+assert(css.includes('font-family:"Segoe UI",Arial,sans-serif'));
+assert(css.includes('font-family:"Times New Roman",Times,serif;font-weight:700;text-transform:uppercase;color:var(--identity-gold)'));
+assert(css.includes('#app #tabs .nav-context{display:flex;align-items:center;text-align:center'));
+assert(css.includes('#app[data-role] #tabs{background:var(--sidebar-black);color:#fff'));
+assert(css.includes('#app #tabs button:hover,#app #tabs button:focus-visible{background:var(--sidebar-red);color:#fff'));
+assert(js.includes('class="workspace-logo nav-logo"'));assert(js.indexOf('class="workspace-logo nav-logo"')<js.indexOf('class="role-tag"'));
+assert(fs.existsSync(new URL("../web/images/vien-duoi-v111.webp",import.meta.url)));
+console.log("PASS v1.11: Segoe UI, tiêu đề vàng in hoa, căn giữa logo/phạm vi, sidebar đen/đỏ, chân trang sen hồng.");
