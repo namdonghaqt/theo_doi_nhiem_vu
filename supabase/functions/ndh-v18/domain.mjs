@@ -21,16 +21,45 @@ export function dataView(s,u){
  const admin=u.role==="admin",tasks=s.tasks.filter(t=>scoped(u,t)),ids=new Set(tasks.map(t=>t.id));
  const groups=ord(s.unit_groups),units=groups.flatMap(g=>ord(s.units.filter(x=>x.group_id===g.id)).map(x=>({...x,group_name:g.name}))).filter(x=>admin||x.id===u.unit_id);
  const people=s.users.filter(x=>x.unit_id&&(admin||x.unit_id===u.unit_id)).map(x=>({id:x.id,name:x.display,unit_id:x.unit_id,unit:find(s.units,x.unit_id)?.name,role:x.role,active:x.active}));
- const res={organization:s.organization,tasks:tasks.map(t=>({...t,program:find(s.programs,t.program_id)?.title||"",unit_name:find(s.units,t.unit_id)?.name||"",lead_unit:find(s.units,t.unit_id)?.name||"",document_number:find(s.documents,t.document_id)?.number||"",authority:find(s.documents,t.document_id)?.authority||"",owner:t.assignee_id?find(s.users,t.assignee_id)?.display||t.owner||"":t.owner||"",has_assignment:!!t.assignee_id||!!t.owner})),programs:s.programs.filter(p=>admin||tasks.some(t=>t.program_id===p.id)),documents:s.documents.filter(d=>admin||tasks.some(t=>t.document_id===d.id)),people,units,groups:GROUPS,states:STATES,authorities:AUTHORITIES,evidence:s.evidence.filter(e=>ids.has(e.task_id)).map(({file_id,...e})=>e),branding:s.branding.map(({file_id,mime,...x})=>x),branding_layout:s.branding_layout,unit_target:Math.max(78,s.units.length)};
+ const res={organization:s.organization,tasks:tasks.map(t=>({...t,program:find(s.programs,t.program_id)?.title||"",unit_name:find(s.units,t.unit_id)?.name||"",lead_unit:find(s.units,t.unit_id)?.name||"",document_number:find(s.documents,t.document_id)?.number||"",authority:find(s.documents,t.document_id)?.authority||"",document_issuer:find(s.documents,t.document_id)?.issuer||"",document_issued:find(s.documents,t.document_id)?.issued||"",document_title:find(s.documents,t.document_id)?.title||"",owner:t.assignee_id?find(s.users,t.assignee_id)?.display||t.owner||"":t.owner||"",has_assignment:!!t.assignee_id||!!t.owner})),programs:s.programs.filter(p=>admin||tasks.some(t=>t.program_id===p.id)),documents:s.documents.filter(d=>admin||tasks.some(t=>t.document_id===d.id)),people,units,groups:GROUPS,states:STATES,authorities:AUTHORITIES,evidence:s.evidence.filter(e=>ids.has(e.task_id)).map(({file_id,...e})=>e),branding:s.branding.map(({file_id,mime,...x})=>x),branding_layout:s.branding_layout,unit_target:s.units.length};
  if(admin)Object.assign(res,{unit_groups:groups,users:s.users.map(({auth_id,auth_email,cccd_token,...x})=>({...x,linked:!!x.unit_id,unit_name:find(s.units,x.unit_id)?.name||""})),logs:s.logs.slice(0,200),public_summary:s.public_summary});
  return res;
 }
-export function overview(s){
+// Aggregate only; no individual task, document, user or file data is sent to guests.
+const periodRange=(year,period)=>{
+ if(!year)return null;
+ must(/^\d{4}$/.test(year)&&Number(year)>=1900&&Number(year)<=2200,"Năm báo cáo không hợp lệ.");
+ let m=1,n=12;
+ if(/^m(0[1-9]|1[0-2])$/.test(period)){m=Number(period.slice(1));n=m}
+ else if(/^q[1-4]$/.test(period)){m=3*(Number(period[1])-1)+1;n=m+2}
+ else if(period==="h1"){m=1;n=6}else if(period==="h2"){m=7;n=12}
+ else must(!period||period==="all","Kỳ báo cáo không hợp lệ.");
+ const start=year+"-"+String(m).padStart(2,"0")+"-01";
+ const end=new Date(Date.UTC(Number(year),n,0)).toISOString().slice(0,10);
+ return {start,end};
+};
+const dayMs=86400000;
+export function overview(s,filters={}){
  if(!s.public_summary)return {enabled:false};
- let c={total:s.tasks.length,done:0,over:0,soon:0,active:0,risk:0,nodue:0,review:0,revise:0,new_done:0,documents:s.documents.length,unlinked_documents:s.documents.filter(d=>!s.tasks.some(t=>t.document_id===d.id)).length};
- const ts=Date.parse(today()+"T00:00:00Z"),days=d=>d?Math.round((Date.parse(d+"T00:00:00Z")-ts)/86400000):null,weekly=Array.from({length:4},(_,i)=>{const end=new Date(ts-(3-i)*7*86400000),start=new Date(+end-6*86400000);return {label:start.toISOString().slice(5,10).split("-").reverse().join("/")+"–"+end.toISOString().slice(5,10).split("-").reverse().join("/"),count:0}});
- for(const t of s.tasks){if(t.status==="Hoàn thành"){c.done++;let age=days(t.completed_on);if(age!==null&&age<=0&&age>=-27)weekly[3-Math.floor(-age/7)].count++;if(age!==null&&age<=0&&age>=-6)c.new_done++}else{if(t.status==="Chờ duyệt")c.review++;if(t.status==="Yêu cầu bổ sung")c.revise++;const d=days(t.deadline);if(d===null){c.nodue++;c.active++}else if(d<0)c.over++;else if(d<=7)c.soon++;else{c.active++;if(d<=15)c.risk++}}}
- return {enabled:true,counts:c,weekly,updated:now(),demo:false}
+ const year=text(filters.year,4),period=text(filters.period,8)||"all",program=text(filters.program,25),group=text(filters.group,25);
+ must(!program||s.programs.some(p=>String(p.id)===program),"Chương trình không hợp lệ.");
+ must(!group||group==="none"||s.unit_groups.some(g=>String(g.id)===group),"Nhóm đơn vị không hợp lệ.");
+ const range=periodRange(year,period),groupByUnit=new Map(s.units.map(u=>[u.id,String(u.group_id)])),groupIds=new Set(s.unit_groups.map(g=>String(g.id)));
+ const groupOf=t=>{const id=groupByUnit.get(t.unit_id);return groupIds.has(id)?id:"none"};
+ const ts0=s.tasks.filter(t=>(!range||t.deadline&&t.deadline>=range.start&&t.deadline<=range.end)&&(!program||String(t.program_id)===program)&&(!group||groupOf(t)===group));
+ const filtered=!!(range||program||group),linkedIds=new Set(ts0.map(t=>t.document_id).filter(Boolean)),allLinked=new Set(s.tasks.map(t=>t.document_id).filter(Boolean));
+ const asof=today(),ts=Date.parse(asof+"T00:00:00Z"),endDate=range&&range.end<asof?range.end:asof,weekEnd=Date.parse(endDate+"T00:00:00Z"),days=d=>d?Math.round((Date.parse(d+"T00:00:00Z")-ts)/dayMs):null;
+ const weekly=Array.from({length:4},(_,i)=>{const end=new Date(weekEnd-(3-i)*7*dayMs),start=new Date(+end-6*dayMs);return {label:start.toISOString().slice(5,10).split("-").reverse().join("/")+"–"+end.toISOString().slice(5,10).split("-").reverse().join("/"),count:0}});
+ const makeCounts=()=>({total:0,done:0,over:0,soon:0,active:0,risk:0,nodue:0,review:0,revise:0,new_done:0});
+ const c=makeCounts(),byGroup=new Map();
+ function update(c,t){c.total++;if(t.status==="Hoàn thành"){c.done++;const age=days(t.completed_on);if(age!==null&&age<=0&&age>=-6)c.new_done++}else{if(t.status==="Chờ duyệt")c.review++;if(t.status==="Yêu cầu bổ sung")c.revise++;const d=days(t.deadline);if(d===null||!Number.isFinite(d)){c.nodue++;c.active++}else if(d<0)c.over++;else if(d<=7)c.soon++;else{c.active++;if(d<=15)c.risk++}}}
+ for(const t of ts0){update(c,t);const g=groupOf(t);if(!byGroup.has(g))byGroup.set(g,makeCounts());update(byGroup.get(g),t);
+ if(t.status==="Hoàn thành"&&t.completed_on){const age=Math.round((weekEnd-Date.parse(t.completed_on+"T00:00:00Z"))/dayMs);if(age>=0&&age<=27)weekly[3-Math.floor(age/7)].count++}}
+ const groupRows=ord(s.unit_groups).map(g=>({id:String(g.id),name:g.name}));if(s.tasks.some(t=>groupOf(t)==="none"))groupRows.push({id:"none",name:"Chưa thuộc nhóm"});
+ const years=[...new Set([asof.slice(0,4),...s.tasks.map(t=>t.deadline?.slice(0,4)).filter(y=>/^\d{4}$/.test(y||"")&&Number(y)>=1900&&Number(y)<=2200)])].sort((a,b)=>Number(b)-Number(a));
+ const groups=groupRows.filter(g=>!group||g.id===group).map(g=>({...g,...(byGroup.get(g.id)||makeCounts())}));
+ Object.assign(c,{documents:filtered?s.documents.filter(d=>linkedIds.has(d.id)).length:s.documents.length,unlinked_documents:filtered?null:s.documents.filter(d=>!allLinked.has(d.id)).length});
+ return {enabled:true,counts:c,weekly,groups,catalog:{units:s.units.length,programs:s.programs.length,documents:s.documents.length},options:{years,programs:s.programs.map(p=>({id:String(p.id),name:p.title})),groups:groupRows},filters:{year,period,program,group,filtered},asof,weekly_end:endDate,updated:now(),demo:false};
 }
 const adminRoutes=new Set(["document","program","task-batch","review","public-settings","branding-layout","branding","settings","unit-group","unit","user"]);
 export function validateUserDraft(s,u,d,digest){
@@ -56,13 +85,33 @@ export function checkMutation(s,u,route,d){
  if(adminRoutes.has(route))must(u.role==="admin","Cần quyền quản trị.",403);else must(u.role!=="viewer","Tài khoản chỉ xem.",403);
  must(d&&typeof d==="object"&&!Array.isArray(d),"Yêu cầu không hợp lệ.");
 }
+function documentDraft(d,old=null){
+ const v={number:text(d.number,100,true),issued:day(d.issued),issuer:text(d.issuer,200),authority:text(d.authority||old?.authority||"Nguồn khác",80,true),title:text(d.title,500,true),notes:text(d.notes,2000)};
+ must(AUTHORITIES.includes(v.authority),"Nguồn giao không hợp lệ.");
+ if(!old){must(v.issued,"Nhập ngày ban hành văn bản.");must(v.issuer,"Nhập cơ quan ban hành văn bản.")}
+ return v;
+}
+const sameDocument=(a,b)=>norm(a.number)===norm(b.number)&&a.issued===b.issued&&norm(a.issuer||"")===norm(b.issuer||"");
+function taskDocument(s,d,old,required=true){
+ if(d.document_mode==="new"){
+   const v=documentDraft({number:d.document_number,issued:d.document_issued,issuer:d.document_issuer,authority:d.document_authority,title:d.document_title,notes:d.document_notes});
+   const existing=s.documents.find(x=>sameDocument(x,v));
+   if(existing){must(norm(existing.title)===norm(v.title)&&existing.authority===v.authority,"Văn bản đã tồn tại với thông tin khác. Chọn văn bản có sẵn và chỉnh sửa tại danh mục nếu cần.");return existing.id}
+   const legacy=s.documents.find(x=>!x.issuer&&norm(x.number)===norm(v.number)&&x.issued===v.issued);
+   must(!legacy,"Đã có văn bản cũ cùng số và ngày ban hành. Chọn văn bản có sẵn; bổ sung cơ quan ban hành tại mục Văn bản giao nhiệm vụ.");
+   const id=next(s);s.documents.push({id,...v});return id;
+ }
+ const id=doc(s,d.document_id);
+ must(id||!required||!!old,"Chọn hoặc nhập mới văn bản căn cứ giao nhiệm vụ.");
+ return id;
+}
 export function mutate(s,u,route,d){
  checkMutation(s,u,route,d);let result={ok:true},detail="",action="";
  switch(route){
  case "document":{
   const old=d.id?get(s.documents,d.id):null;
   if(d.delete===true){must(old,"Chọn văn bản.");must(!s.tasks.some(t=>t.document_id===old.id),"Văn bản còn nhiệm vụ liên kết; chuyển hoặc bỏ gắn trước khi xóa.");remove(s.documents,old.id);action="Xóa văn bản giao nhiệm vụ";detail=old.number;break}
-  const v={id:old?.id||next(s),number:text(d.number,100,true),issued:day(d.issued),authority:text(d.authority,80,true),title:text(d.title,500,true),notes:text(d.notes,2000)};must(AUTHORITIES.includes(v.authority),"Nguồn giao không hợp lệ.");if(old)Object.assign(old,v);else s.documents.push(v);action="Lưu văn bản giao nhiệm vụ";detail=v.number;break}
+  const draft=documentDraft({...d,issuer:d.issuer??old?.issuer},old);must(!s.documents.some(x=>x.id!==old?.id&&sameDocument(x,draft)),"Văn bản với cùng số, ngày và cơ quan ban hành đã tồn tại.");const v={id:old?.id||next(s),...draft};if(old)Object.assign(old,v);else s.documents.push(v);action="Lưu văn bản giao nhiệm vụ";detail=v.number;break}
  case "program":{
   const old=d.id?get(s.programs,d.id):null;if(d.delete===true){must(old&&!s.tasks.some(t=>t.program_id===old.id),"Chương trình còn nhiệm vụ hoặc không tồn tại.");remove(s.programs,old.id);action="Xóa chương trình";detail=old.title;break}
   const v={id:old?.id||next(s),title:text(d.title,250,true),code:text(d.code,100),description:text(d.description,2000),start:day(d.start),deadline:day(d.deadline)};
@@ -86,11 +135,15 @@ export function mutate(s,u,route,d){
   else if(chosen){let x=get(s.users,chosen);must(x.active&&["admin","editor"].includes(x.role)&&x.unit_id===un.id,"Chọn người dùng đúng đơn vị và quyền.");assignee=x.id;owner=x.display}
   let score=d.score===""||d.score==null?null:Number(d.score);must(score===null||Number.isFinite(score)&&score>=0&&score<=100,"Điểm 0–100.");
   const completed=day(d.completed_on);must(!completed||completed<=today(),"Ngày hoàn thành không được trong tương lai.");
-  const v={id:old?.id||next(s),program_id:p.id,title,document_id:doc(s,d.document_id),unit_id:un.id,assignee_id:assignee,owner,grp,deadline:day(d.deadline),completed_on:status==="Hoàn thành"?completed:"",status,progress:status==="Hoàn thành"?100:status==="Chưa thực hiện"?0:Math.min(99,num(d.progress??0,0,100)),score,notes:text(d.notes,2000),updated:now()};
+  const deadline=day(d.deadline),progress=status==="Hoàn thành"?100:status==="Chưa thực hiện"?0:Math.min(99,num(d.progress??0,0,100)),notes=text(d.notes,2000);
+  const document_id=taskDocument(s,d,old);const v={id:old?.id||next(s),program_id:p.id,title,document_id,unit_id:un.id,assignee_id:assignee,owner,grp,deadline,completed_on:status==="Hoàn thành"?completed:"",status,progress,score,notes,updated:now()};
   if(old)Object.assign(old,v);else s.tasks.unshift(v);action="Lưu nhiệm vụ";detail=title;break}
  case "task-batch":{
-  const program_id=get(s.programs,d.program_id).id,title=text(d.title,250,true),document_id=doc(s,d.document_id),deadline=day(d.deadline),grp=d.grp||"Khác",un=unit(s,d.unit_id,false);must(GROUPS.includes(grp),"Khối không hợp lệ.");
+  const program_id=get(s.programs,d.program_id).id,title=text(d.title,250,true),deadline=day(d.deadline),grp=d.grp||"Khác",un=unit(s,d.unit_id,false);must(GROUPS.includes(grp),"Khối không hợp lệ.");
   const us=s.users.filter(x=>x.active&&x.unit_id&&["admin","editor"].includes(x.role)&&(!un||un.id===x.unit_id));must(us.length,"Không có người dùng phù hợp.");let created=0,duplicates=0;
+  const candidates=us.filter(x=>!s.tasks.some(t=>t.program_id===program_id&&t.title===title&&t.assignee_id===x.id));
+  if(!candidates.length){result={ok:true,created:0,duplicates:us.length,skipped:us.length,unassigned:0};action="Giao nhiệm vụ hàng loạt";detail=title;break}
+  const document_id=taskDocument(s,d,null);
   for(const x of us){if(s.tasks.some(t=>t.program_id===program_id&&t.title===title&&t.assignee_id===x.id)){duplicates++;continue} s.tasks.unshift({id:next(s),program_id,title,document_id,unit_id:x.unit_id,assignee_id:x.id,owner:x.display,grp,deadline,completed_on:"",status:STATES[0],progress:0,score:null,notes:"",updated:now()});created++}
   result={ok:true,created,duplicates,skipped:duplicates,unassigned:0};action="Giao nhiệm vụ hàng loạt";detail=title;break}
  case "review":{

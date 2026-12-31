@@ -6,9 +6,9 @@ const s={organization:"Đảng ủy phường Nam Đông Hà",public_summary:fal
 const mk=(r,d)=>mutate(s,admin,r,d);
 mk("unit-group",{name:"Nhóm Một",sort_order:1});mk("unit-group",{name:"Nhóm Hai",sort_order:2});
 mk("unit",{name:"Đơn vị Một",group_id:s.unit_groups[0].id,sort_order:1});mk("unit",{name:"Đơn vị Hai",group_id:s.unit_groups[1].id,sort_order:1});
-mk("program",{title:"Chương trình thử",code:"2027"});mk("document",{number:"VB1",title:"Thử",authority:"Bí thư Đảng ủy"});
+mk("program",{title:"Chương trình thử",code:"2027"});mk("document",{number:"VB1",title:"Thử",authority:"Bí thư Đảng ủy",issuer:"Đảng ủy",issued:"2026-12-01"});
 mk("task",{program_id:s.programs[0].id,title:"Nhiệm vụ một",unit_id:s.units[0].id,document_id:s.documents[0].id,grp:"Khối Đảng",status:"Chưa thực hiện",progress:0});
-mk("task",{program_id:s.programs[0].id,title:"Nhiệm vụ hai",unit_id:s.units[1].id,grp:"Khối Đảng",status:"Chưa thực hiện",progress:0});
+mk("task",{program_id:s.programs[0].id,title:"Nhiệm vụ hai",unit_id:s.units[1].id,document_id:s.documents[0].id,grp:"Khối Đảng",status:"Chưa thực hiện",progress:0});
 const e={id:99,username:"cb",display:"Cập nhật",role:"editor",active:1,must_change:0,unit_id:s.units[0].id};s.users.push(e);
 assert.equal(dataView(s,e).tasks.length,1);assert.equal(dataView(s,e).tasks[0].title,"Nhiệm vụ một");assert.equal(dataView(s,e).users,undefined);
 assert.throws(()=>mutate(s,e,"task",{id:s.tasks[0].id,status:"Đang thực hiện",progress:10}),/Không tìm thấy/);

@@ -45,7 +45,7 @@ Deno.serve(async(req)=>{
   if(req.method==="OPTIONS")return new Response(null,{status:204,headers:cors(origin)});
   const U=new URL(req.url),route=U.pathname.replace(/\/+$/,"").split("/").pop()||"";
   const row=await load(),s=row.state;
-  if(req.method==="GET"&&route==="public-overview")return send(200,overview(s),origin);
+  if(req.method==="GET"&&route==="public-overview")return send(200,overview(s,Object.fromEntries(U.searchParams)),origin);
   if(req.method==="POST"&&route==="login")return send(200,await login(row,await json(req)),origin);
   const session=await authUser(row,req);
   if(req.method==="GET"&&route==="session")return send(200,{user:session?profile(s,session.u):null,csrf:""},origin);
