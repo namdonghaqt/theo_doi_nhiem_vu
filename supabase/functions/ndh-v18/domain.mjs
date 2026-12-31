@@ -31,6 +31,7 @@ export function dataView(s,u){
  const groups=ord(s.unit_groups),units=groups.flatMap(g=>ord(s.units.filter(x=>x.group_id===g.id)).map(x=>({...x,group_name:g.name}))).filter(x=>admin||x.id===u.unit_id);
  const people=orderedUsers(s,units).filter(x=>x.unit_id&&(admin||x.unit_id===u.unit_id)).map(x=>({id:x.id,name:x.display,unit_id:x.unit_id,unit:find(s.units,x.unit_id)?.name,role:x.role,active:x.active}));
  const res={organization:s.organization,tasks:tasks.map(t=>({...t,program:find(s.programs,t.program_id)?.title||"",unit_name:find(s.units,t.unit_id)?.name||"",lead_unit:find(s.units,t.unit_id)?.name||"",document_number:find(s.documents,t.document_id)?.number||"",authority:find(s.documents,t.document_id)?.authority||"",document_issuer:find(s.documents,t.document_id)?.issuer||"",document_issued:find(s.documents,t.document_id)?.issued||"",document_title:find(s.documents,t.document_id)?.title||"",owner:t.assignee_id?find(s.users,t.assignee_id)?.display||t.owner||"":t.owner||"",has_assignment:!!t.assignee_id||!!t.owner})),programs:s.programs.filter(p=>admin||tasks.some(t=>t.program_id===p.id)),documents:s.documents.filter(d=>admin||tasks.some(t=>t.document_id===d.id)),people,units,groups:GROUPS,states:STATES,authorities:AUTHORITIES,evidence:s.evidence.filter(e=>ids.has(e.task_id)).map(({file_id,...e})=>e),branding:s.branding.map(({file_id,mime,...x})=>x),branding_layout:s.branding_layout,unit_target:s.units.length};
+ res.assistant_templates=ord(s.assistant_templates||[]).map(({id,name,title,sections,instructions,sort_order})=>({id,name,title,sections,instructions,sort_order}));
  if(admin)Object.assign(res,{unit_groups:groups,users:orderedUsers(s,units).map(({auth_id,auth_email,cccd_token,...x})=>({...x,sort_order:userOrder(s,x),linked:!!x.unit_id,unit_name:find(s.units,x.unit_id)?.name||""})),logs:s.logs.slice(0,200),public_summary:s.public_summary});
  return res;
 }
@@ -74,7 +75,7 @@ export function overview(s,filters={}){
  Object.assign(c,{documents:filtered?s.documents.filter(d=>linkedIds.has(d.id)).length:s.documents.length,unlinked_documents:filtered?null:s.documents.filter(d=>!allLinked.has(d.id)).length});
  return {enabled:true,counts:c,weekly,groups,catalog:{units:s.units.length,programs:s.programs.length,documents:s.documents.length},options:{years,programs:s.programs.map(p=>({id:String(p.id),name:p.title})),groups:groupRows},filters:{year,period,program,group,filtered},asof,weekly_end:endDate,updated:now(),demo:false};
 }
-const adminRoutes=new Set(["document","program","task-batch","review","public-settings","branding-layout","branding","settings","unit-group","unit","user"]);
+const adminRoutes=new Set(["document","program","task-batch","review","public-settings","branding-layout","branding","settings","unit-group","unit","user","assistant-template"]);
 export function validateUserDraft(s,u,d,digest){
  const old=d.id?get(s.users,d.id):null,display=text(d.display,150,true),role=text(d.role,20,true);
  must(ROLES.includes(role),"Quyền không hợp lệ.");
@@ -122,6 +123,15 @@ function taskDocument(s,d,old,required=true){
 export function mutate(s,u,route,d){
  checkMutation(s,u,route,d);let result={ok:true},detail="",action="";
  switch(route){
+ case "assistant-template":{
+  const items=s.assistant_templates||[],old=d.id?get(items,d.id):null;
+  if(d.delete===true){must(old,"Không tìm thấy mẫu.");remove(items,old.id);s.assistant_templates=items;action="Xóa mẫu văn bản";detail=old.name;break}
+  const name=text(d.name,150,true),title=text(d.title,200,true),raw=text(d.sections,2500,true),instructions=text(d.instructions,5000),sort_order=num(d.sort_order,1,999999);
+  const parts=raw.split(/\r?\n/).map(x=>x.trim()).filter(Boolean);
+  must(parts.length>=1&&parts.length<=12&&parts.every(x=>x.length<=180),"Mỗi mẫu cần 1–12 đề mục, mỗi mục tối đa 180 ký tự.");
+  must(!items.some(x=>x.id!==old?.id&&norm(x.name)===norm(name)),"Tên mẫu đã tồn tại.");
+  if(old)Object.assign(old,{name,title,sections:parts.join("\n"),instructions,sort_order});else{must(items.length<100,"Tối đa 100 mẫu dùng chung.");items.push({id:next(s),name,title,sections:parts.join("\n"),instructions,sort_order})}
+  s.assistant_templates=items;action="Lưu mẫu văn bản";detail=name;break}
  case "document":{
   const old=d.id?get(s.documents,d.id):null;
   if(d.delete===true){must(old,"Chọn văn bản.");must(!s.tasks.some(t=>t.document_id===old.id),"Văn bản còn nhiệm vụ liên kết; chuyển hoặc bỏ gắn trước khi xóa.");remove(s.documents,old.id);action="Xóa văn bản giao nhiệm vụ";detail=old.number;break}

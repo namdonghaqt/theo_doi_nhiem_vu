@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import fs from "node:fs";
 const read=p=>fs.readFileSync(new URL("../"+p,import.meta.url),"utf8");
 const html=read("web/index.html"),css=read("web/style.css"),js=read("web/app.js");
-assert(html.includes('v=1.11.0'));assert.equal((html.match(/src="\.\/images\/vien-duoi-v111\.webp"/g)||[]).length,2);
+assert(/v=1\.(11|12)\.0/.test(html));assert.equal((html.match(/src="\.\/images\/vien-duoi-v111\.webp"/g)||[]).length,2);
 assert.equal((html.match(/>HỆ THỐNG ĐIỀU HÀNH NHIỆM VỤ</g)||[]).length,2);
 assert(css.includes('font-family:"Segoe UI",Arial,sans-serif'));
 assert(css.includes('font-family:"Times New Roman",Times,serif;font-weight:700;text-transform:uppercase;color:var(--identity-gold)'));

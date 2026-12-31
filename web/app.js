@@ -93,7 +93,7 @@ async function loadPublicOverview(){
 $("#public-year").addEventListener("change",()=>{const el=$("#public-period");el.disabled=!$("#public-year").value;if(el.disabled)el.value="all"});
 $("#public-filter-form").addEventListener("submit",e=>{e.preventDefault();publicFilters={year:$("#public-year").value,period:$("#public-year").value?$("#public-period").value:"all",program:$("#public-program").value,group:$("#public-group").value};loadPublicOverview()});
 $("#public-filter-reset").addEventListener("click",()=>{publicFilters=defaultPublicFilters();loadPublicOverview()});
-function showLogin(){publicFilters=defaultPublicFilters();setToken("");clearPhotoURLs();D={};navOpen=false;documentPanelOpen=false;$("#app").hidden=true;$("#login").hidden=false;$("#login-error").textContent="";$("#login-form").reset();$("#public-auth-menu").open=false;if($("#signin-dialog").open)$("#signin-dialog").close();loadPublicOverview()}
+function showLogin(){globalThis.NDHAssistant?.reset();$("#view").innerHTML="";$("#tabs").innerHTML="";publicFilters=defaultPublicFilters();setToken("");clearPhotoURLs();D={};navOpen=false;documentPanelOpen=false;$("#app").hidden=true;$("#login").hidden=false;$("#login-error").textContent="";$("#login-form").reset();$("#public-auth-menu").open=false;if($("#signin-dialog").open)$("#signin-dialog").close();loadPublicOverview()}
 async function load(){D=await api("/api/data");await loadPhotoURLs();if(program&&!D.programs.some(p=>String(p.id)===program))program="";$("#orgname").textContent=D.organization;$("#account").textContent=user.display+" · "+roleLabel(user.role)+(user.role!=="admin"?" · "+(user.unit_name||""):"");render()}
 async function openApp(){ if($("#signin-dialog").open)$("#signin-dialog").close();$("#public-auth-menu").open=false;$("#login").hidden=true;$("#app").hidden=false;if(user.must_change){$("#app").dataset.role="locked";$("#app").dataset.menuOpen="false";$("#tabs").innerHTML="";$("#view").innerHTML='<section class="panel"><h2>Đổi mật khẩu trước khi sử dụng</h2><p>Tài khoản đang sử dụng mật khẩu mặc định. Vui lòng tạo mật khẩu riêng đúng 9 ký tự.</p><button type="button" class="primary" data-action="forcePassword">Đổi mật khẩu</button></section>';$("#account").textContent="Đổi mật khẩu";$("#orgname").textContent="";forcedPassword();return}await load()}
 function validateNewPassword(pw){if(typeof pw!=="string"||Array.from(pw).length!==9||pw==="namdongha")throw Error("Mật khẩu mới phải đúng 9 ký tự và khác mật khẩu mặc định.")}
@@ -236,12 +236,15 @@ function bindFilters(){const dp=$("#document-panel");if(dp)dp.addEventListener("
 const appMenus=()=>isAdmin()?[
  ["Điều hành",[["dashboard","Tổng quan"],["programs","Chương trình"],["tasks","Nhiệm vụ"]]],
  ["Báo cáo",[["units","Kết quả đơn vị"],["kpi","KPI người dùng"],["evidence","Minh chứng & xét duyệt"],["report","Báo cáo"]]],
+ ["Công cụ",[["assistant","Trợ lý AI"]]],
  ["Quản trị",[["catalog","Danh mục"],["accounts","Người dùng"],["journal","Nhật ký"],["admin","Cấu hình hệ thống"]]]
 ]:user.role==="editor"?[
  ["Công việc",[["dashboard","Tổng quan"],["programs","Chương trình"],["tasks","Nhiệm vụ đơn vị"],["evidence","Nộp minh chứng"]]],
- ["Theo dõi",[["report","Kết quả & báo cáo"]]]
+ ["Theo dõi",[["report","Kết quả & báo cáo"]]],
+ ["Công cụ",[["assistant","Trợ lý AI"]]]
 ]:[
- ["Theo dõi",[["dashboard","Tổng quan"],["programs","Chương trình"],["tasks","Theo dõi nhiệm vụ"],["evidence","Xem minh chứng"],["report","Kết quả & báo cáo"]]]
+ ["Theo dõi",[["dashboard","Tổng quan"],["programs","Chương trình"],["tasks","Theo dõi nhiệm vụ"],["evidence","Xem minh chứng"],["report","Kết quả & báo cáo"]]],
+ ["Công cụ",[["assistant","Trợ lý AI"]]]
 ];
 const scopeName=()=>isAdmin()?"Toàn hệ thống":D.units?.[0]?.name||user.unit_name||"Đơn vị được cấp";
 const reportTabs=["report","units","kpi"];
@@ -254,9 +257,9 @@ function render(){
  $("#mobile-role").textContent=roleLabel(user.role)+" · "+scopeName();
  $("#mobile-menu").setAttribute("aria-expanded",String(navOpen));
  $("#tabs").innerHTML=`<div class="nav-context"><img class="workspace-logo nav-logo" src="./images/logo.webp" alt="Logo phường Nam Đông Hà"><span class="role-tag">${E(roleLabel(user.role))}</span><strong>${E(scopeName())}</strong></div>`+menus.map(([title,items])=>`<div class="nav-section"><h2>${E(title)}</h2>${items.map(([id,label])=>btn(label,"tab",active===id?"active":"",id)).join("")}</div>`).join("")+`<div class="workspace-recognition"><img class="workspace-office" src="./images/tru-so.webp" alt="Trụ sở Đảng ủy phường Nam Đông Hà"></div>`;
- const pages={dashboard,programs,tasks,units,kpi,evidence,report,journal,admin,catalog,accounts};
+ const pages={dashboard,programs,tasks,units,kpi,evidence,report,journal,admin,catalog,accounts,assistant:()=>globalThis.NDHAssistant.render(D,user)};
  const reportNav=!isAdmin()&&reportTabs.includes(tab)?`<div class="report-nav">${[["report","Báo cáo tiến độ"],["units","Kết quả đơn vị"],["kpi","KPI người dùng"]].map(([id,label])=>btn(label,"tab",tab===id?"primary small":"small",id)).join("")}</div>`:"";
- $("#view").innerHTML=reportNav+(pages[tab]||dashboard)();bindFilters()
+ $("#view").innerHTML=reportNav+(pages[tab]||dashboard)();bindFilters();if(tab==="assistant")globalThis.NDHAssistant.bind(D,user,{render,notify,editTemplate:assistantTemplateForm,deleteTemplate:deleteAssistantTemplate})
 }
 $("#mobile-menu").addEventListener("click",()=>{navOpen=!navOpen;$("#app").dataset.menuOpen=String(navOpen);$("#mobile-menu").setAttribute("aria-expanded",String(navOpen))});
 
@@ -362,6 +365,16 @@ const adminActions=new Set(["deleteUser","deleteGroup","deleteUnit","deleteProgr
 const actions={exportWord,deleteDocument,showLinkedTasks:id=>{$("#modal").close();drill("document",id)},adjustPhoto,publicSettings,deleteUser,deleteGroup:id=>deleteCatalog("group",id),deleteUnit:id=>deleteCatalog("unit",id),deleteProgram:id=>deleteCatalog("program",id),selectOrg,toggleOrg,groupForm,addUnitToGroup:id=>editUnit(null,id),catalogSection:id=>{catalogSection=id;tab="catalog";if(orgUnit==="@global")orgUnit="";render()},accountPrev:()=>{accountPage=Math.max(1,accountPage-1);render()},accountNext:()=>{accountPage++;render()},forcePassword:forcedPassword,newUser:()=>userForm(null,orgUnit==="@global"?"":orgUnit),editUser:id=>userForm(id),accountUnit:id=>userForm(null,id),addUnit:()=>editUnit(null),editUnit,editDocument,drill:raw=>{const [k,v]=JSON.parse(raw);drill(k,v)},resetFilters:()=>{resetList();program=authority="";render()},exportFiltered:()=>exportWord("tasks"),brandPhoto,removePhoto,batchTask,tab:id=>{navOpen=false;tab=id;if(id==="tasks")resetList();if(id==="catalog"&&orgUnit==="@global")orgUnit="";render();window.scrollTo(0,0)},reload:()=>load().then(()=>notify("Đã làm mới dữ liệu")),openProgram:id=>{program=String(id);tab="dashboard";render()},editProgram,editTask,upload,review,taskDetail,export:()=>exportWord("report"),print:()=>window.print(),settings:()=>openModal("Cấu hình đơn vị",form([field("Tên đơn vị","organization",D.organization,true,"text",true)]),x=>api("/api/settings",x))};
 document.addEventListener("click",e=>{let b=e.target.closest("[data-action]");if(!b)return;const action=b.dataset.action;if(adminActions.has(action)&&!isAdmin()||["editTask","upload"].includes(action)&&!canEdit()){notify("Bạn không có quyền thực hiện.");return}let id=b.dataset.id;try{let r=actions[b.dataset.action]?.(["tab","drill","exportWord","accountUnit","editUnit","deleteUnit","selectOrg","toggleOrg","catalogSection"].includes(b.dataset.action)?id:id?Number(id):null);if(r?.catch)r.catch(err=>notify(err.message))}catch(err){notify(err.message)}});
 
+function assistantTemplateForm(id){
+ if(!isAdmin())return notify("Chỉ quản trị viên được quản lý kho mẫu.");
+ const t=(D.assistant_templates||[]).find(x=>x.id===id)||{};
+ openModal(id?"Sửa mẫu văn bản":"Tạo mẫu văn bản",'<div class="notice">Mẫu được dùng chung cho các tài khoản sau đăng nhập. Chỉ nhập cấu trúc, hướng dẫn nghiệp vụ và căn cứ được phép chia sẻ; không nhập dữ liệu cá nhân hoặc văn bản mật.</div>'+form([field("Tên mẫu","name",t.name,true,"text",true),field("Tiêu đề văn bản","title",t.title,true,"text",true),area("Các đề mục (mỗi dòng một mục, tối đa 12)","sections",t.sections||""),area("Hướng dẫn AI / yêu cầu rà soát","instructions",t.instructions||""),orderField(t.sort_order??nextOrder(D.assistant_templates||[]))]),x=>api("/api/assistant-template",{...x,id:id||""}));
+}
+function deleteAssistantTemplate(id){
+ if(!isAdmin())return notify("Chỉ quản trị viên được quản lý kho mẫu.");
+ const t=(D.assistant_templates||[]).find(x=>x.id===id);if(!t)return notify("Không tìm thấy mẫu.");
+ openModal("Xóa mẫu văn bản",'<p>Xóa mẫu <strong>'+E(t.name)+'</strong> khỏi kho dùng chung? Không ảnh hưởng các dự thảo Word đã tải.</p>',()=>api("/api/assistant-template",{id,delete:true}),"Xóa mẫu");
+}
 function catalog(){
  if(!isAdmin())return empty("Chỉ quản trị viên được quản lý danh mục.");
  const us=D.units||[],gs=orgGroups(),ps=D.programs||[];
